@@ -12,6 +12,7 @@ from src.constants.workflow import Stage
 from src.models.base import new_id, utcnow
 from src.models.dataset import Dataset
 from src.models.run import Run
+from src.services import fixtures as fixture_service
 from src.services.audit import record
 from src.services.exports import result_keys
 from src.utils.csv_data import render_csv
@@ -22,6 +23,12 @@ MAX_ATTEMPTS = 3
 
 
 def claim():
+    # 计算中断恢复时，先把遗留的未成单夹具占用让给别批。
+    try:
+        with Session.begin() as db:
+            fixture_service.recover_stale(db)
+    except Exception:
+        log.exception("夹具占用恢复扫描失败，继续认领计算单")
     expired = utcnow() - LEASE
     stale = and_(Run.status == Stage.RUNNING.value, Run.started_at < expired)
     available = or_(Run.status == Stage.QUEUED.value, stale)
@@ -67,7 +74,11 @@ def execute(job):
     result = None
     error = None
     try:
-        result = verify_result(analyze(rows, parameter))
+        # 分族族数要受同规格空闲实物夹具数约束；台账未登记该规格时不施加夹具上限。
+        side_mm = int(rows[0]["side_mm"]) if rows and rows[0].get("side_mm") is not None else None
+        with Session() as db:
+            idle_fixtures = fixture_service.idle_capacity(db, side_mm)
+        result = verify_result(analyze(rows, parameter, idle_fixtures=idle_fixtures))
         artifact = f"{run_id}-{lease}.csv"
         path = ARTIFACTS / artifact
         temporary = path.with_suffix(".tmp")

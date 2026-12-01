@@ -3,10 +3,11 @@ from itertools import groupby
 
 def fixture_board(rows, approved):
     authorized = set(approved)
-    ordered = sorted(rows, key=lambda row: (row["family"], row["sample_id"]))
+    ordered = sorted(rows, key=lambda row: (row.get("zone_id") or "Z-01", row["family"], row["sample_id"]))
     fixtures = []
     for family, group in groupby(ordered, key=lambda row: row["family"]):
         members = list(group)
+        zone_id = members[0].get("zone_id") or "Z-01"
         representative = next(row for row in members if row["is_representative"])
         border = [row["sample_id"] for row in members if row["decision"] == "返台对照"]
         approved_group = [row["sample_id"] for row in members if row["sample_id"] in authorized]
@@ -15,6 +16,7 @@ def fixture_board(rows, approved):
         fixtures.append({
             "fixture": f"JP-{representative['side_mm']}-{family}",
             "family": family,
+            "zone_id": zone_id,
             "representative_id": representative["sample_id"],
             "source_trays": sorted({row["source_tray"] for row in members}),
             "sample_count": len(members),

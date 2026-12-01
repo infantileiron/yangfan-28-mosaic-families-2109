@@ -3,7 +3,7 @@ from fastapi import Response
 from src.business.profile import PROFILE
 from src.config.settings import Session
 from src.schemas.resources import dataset_view, review_view, run_view
-from src.services import datasets, reviews, runs
+from src.services import datasets, fixtures as fixture_service, reviews, runs
 from src.utils.csv_data import render_csv
 
 
@@ -26,4 +26,5 @@ def run_details(run_id):
         result = run_view(runs.require(db, run_id), include_result=True)
         review = reviews.lookup(db, run_id)
         result["review"] = review_view(review) if review else None
+        result["fixture_claim"] = fixture_service.claim_summary(db, run_id)
         return result

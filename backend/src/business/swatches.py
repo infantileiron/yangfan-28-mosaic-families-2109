@@ -2,14 +2,17 @@ import numpy as np
 
 MAX_SWATCHES = 600
 NEIGHBORS = 5
+MIN_ROWS = 2
 
 
 def prepare_swatches(rows, desired_families):
     if int(desired_families) != desired_families:
         raise ValueError("目标夹具族数必须是整数。")
     families = int(desired_families)
-    if len(rows) < max(NEIGHBORS + 1, 3 * families):
-        raise ValueError("拼样布点不足。每个目标夹具族至少录入三个样片，并保证有六个以上样片。")
+    if families < 1:
+        raise ValueError("目标夹具族数至少为 1。")
+    if len(rows) < MIN_ROWS:
+        raise ValueError("拼样布点不足：至少需要两块样片才能分族。")
     if len(rows) > MAX_SWATCHES:
         raise ValueError("一次最多处理 600 块拼样。请按试铺区拆分。")
     sizes = {row["side_mm"] for row in rows}
@@ -27,6 +30,6 @@ def prepare_swatches(rows, desired_families):
         ]
         for row in ordered
     ])
-    if np.unique(features, axis=0).shape[0] < 2 * families:
-        raise ValueError("不同响应组合不足，无法区分所有目标夹具族。")
+    # 每个拼样区至少一族、每族至少两块；具体族数分配由 zones.plan_zones 在
+    # 连通分量（拼样区）与申请数/空闲夹具数约束下枚举决定。
     return ordered, features, families

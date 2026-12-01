@@ -32,9 +32,10 @@
     {"key":"horizontal_continuity","label":"横向拼缝连续度","type":"number","min":0,"max":1},
     {"key":"interior_density","label":"内部色粒覆盖率","type":"number","min":0,"max":1}
   ],
-  "parameter": {"key":"family_count","label":"目标夹具族数","default":2,"min":2,"max":6,"step":1,"description":"以拟用的共享夹具数量作为谱聚类的目标族数，必须为整数。"},
+  "parameter": {"key":"family_count","label":"申请目标夹具族数","default":2,"min":2,"max":6,"step":1,"description":"申请的共享夹具（族）上限，必须为整数。系统在申请数、同规格空闲夹具数与各区每族至少两块的约束内尽量多分族；多个互不连通拼样区分别分族且不跨区混分。"},
   "result_columns": [
     {"key":"sample_id","label":"拼样编号"},
+    {"key":"zone_id","label":"拼样区"},
     {"key":"source_tray","label":"来料托盘"},
     {"key":"side_mm","label":"夹具边长（mm）"},
     {"key":"family","label":"夹具族"},

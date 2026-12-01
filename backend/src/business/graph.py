@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import connected_components
 from sklearn.metrics.pairwise import euclidean_distances
 
 from .swatches import NEIGHBORS
@@ -24,9 +23,7 @@ def build_affinity(features):
     weights[edges] = np.exp(-0.5 * (distances[edges] / bandwidth) ** 2)
     graph = csr_matrix(weights)
     graph.eliminate_zeros()
-    components = connected_components(graph, directed=False, return_labels=False)
-    if components != 1:
-        raise ValueError(f"相似图断成 {components} 块。请补齐过渡拼样或把互不相干的试铺区分开计算。")
+    # 互不连通的分量由 business.zones 作为拼样区分别分族，不再直接判失败。
     return graph, weights, bandwidth
 
 
